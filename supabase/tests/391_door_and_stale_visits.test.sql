@@ -68,7 +68,9 @@ select pg_temp.visit('00000000-0000-4000-8000-0000000c3906', '00000000-0000-4000
 select lives_ok($$ select private.close_stale_visits() $$, 'the morning''s job runs');
 select results_eq($$ select closed_at = opened_at, close_reason from public.visit where id = '00000000-0000-4000-8000-0000000c3904' $$,
   $$ values (true, 'end_of_day'::text) $$, 'a visit with nothing open in it closes, at its last moment');
-select ok((select closed_at is null from public.visit where id = '00000000-0000-4000-8000-0000000c3905'), 'one with a seat still open waits for the floor');
+select results_eq($$ select v.close_reason, s.ended_at is not null, v.closed_at = s.ended_at from public.visit v join public.seat_session s on s.visit_id = v.id
+                     where v.id = '00000000-0000-4000-8000-0000000c3905' $$,
+  $$ values ('end_of_day'::text, true, true) $$, 'one whose seat was left open ends with the seat, at its night''s end (the owner, 29 Nov)');
 select ok((select closed_at is null from public.visit where id = '00000000-0000-4000-8000-0000000c3906'), 'one from tonight is left alone');
 select isnt_empty($$ select 1 from cron.job where jobname = 'close-stale-visits' and schedule = '40 5 * * *' $$, 'pg_cron runs it at 11:10 IST');
 
