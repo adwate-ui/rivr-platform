@@ -63,7 +63,8 @@ test.describe('Sign in', { tag: '@staging' }, () => {
     // Kabir has no check after the seed, which staging runs again on every deploy (supabase/seed/98_flow_members_verified.sql).
     await requestCode(page, '90000 00202');
     await page.getByRole('textbox', { name: '6-digit code' }).fill(CODE);
-    await expect(page).toHaveURL(/\/kyc$/);
+    // Staging checks the code with its SMS service: on 26 Nov that took 3.7 s, and the redirect came after a 5 s wait (#1144).
+    await expect(page).toHaveURL(/\/kyc$/, { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: /^(Verify your ID|Pick up where you left off)$/, level: 1 })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(0);
     // Every other screen sends them back to it.

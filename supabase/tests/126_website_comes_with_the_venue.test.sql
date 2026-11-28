@@ -12,7 +12,7 @@ select results_eq(
   'the club has its published Privacy page, linked from the footer, from its bootstrap');
 select ok((select b.content ->> 'body' from public.site_block b join public.site_page p on p.id = b.page_id
            where p.venue_id = '00000000-0000-4000-8000-000000000001' and p.slug = 'privacy' and b.kind = 'text' and b.content ->> 'heading' = 'Backups and erasure')
-          ~ 'kept for 35 days, and one backup a month for 400 days.*\n\nErasure\..*made again before the restored records are used\.$',
+          ~ 'kept for 35 days, and one backup a month for 400 days.*\n\nErasure\..*made again as soon as the restore is done\.$',
   'which says how long backups keep personal data, and that erasures are made again after a restore');
 select is((select count(*)::integer from public.site_page where venue_id = '00000000-0000-4000-8000-000000000001'), 22,
   'the club has its whole website: the front page, the header''s and footer''s pages, the journal, links, the careers draft and how to delete an account (#813)');

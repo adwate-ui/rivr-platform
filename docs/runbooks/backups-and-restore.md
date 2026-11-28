@@ -26,13 +26,13 @@ Tech plan item 27, features "Backups and exports" (#25, decision 0072). The scri
 
 **Who reads Storage.** An S3 access key for the project's Storage, made for the backup alone. Supabase's Storage keys can't be limited to reading: a key can read, write and delete every bucket's files, and make and remove buckets (never the database). Supabase's other S3 sign-in, a user's session under row-level security, could be read-only, but only through a read policy on the `kyc` bucket, which the KYC migration forbids because read access can make signed links that last years. The least access that works is therefore a key used by nothing else, held only in the `backup-<target>` environment, which only `main` can use, so a change must be merged to reach it. Revoke it in Storage → S3 Connection if it may have leaked, and make a new one each year. A night copies at least as many files as Storage's records name, or fails.
 
-**Encryption.** The file is encrypted with [age](https://age-encryption.org) to the backup key. CI holds only the public half. Without the private key, which lives offline with the owner, the file is unreadable.
+**Encryption.** The file is encrypted with [age](https://age-encryption.org) to the backup key. CI holds only the public half. Without the private key, which lives offline with the owner (and as a working copy on the drill computer), the file is unreadable.
 
 **Not included:** the Vault's secrets (see "Keep the KYC reference key" below).
 
 **Retention.** It comes from the buckets' lifecycle rules (below), not from the workflow. A night whose job fails leaves the earlier nights in place.
 
-**Personal data.** Backups hold members' personal data, KYC photos included, for up to 400 days: nightly copies 35 days, monthly 400 (the owner's answer to #382). A restore brings back members erased since that night, so re-apply those erasures from the audit log before anyone uses the restored data. The website's privacy notice says both. Every club venue has the page from its bootstrap, production's included (`private.add_website`, #406, decision 0195). What backs the promise to re-apply erasures is question #407.
+**Personal data.** Backups hold members' personal data, KYC photos included, for up to 400 days: nightly copies 35 days, monthly 400 (the owner's answer to #382). A restore brings back members erased since that night, so re-apply those erasures from the audit log as soon as the restore is done. The website's privacy notice says both, in those words (the owner, 29 Nov: a restore in place serves the apps again the moment it ends). Every club venue has the page from its bootstrap, production's included (`private.add_website`, #406, decision 0195). What backs the promise to re-apply erasures is question #407.
 
 ## Setting it up (once, by the owner)
 
@@ -45,6 +45,7 @@ Tech plan item 27, features "Backups and exports" (#25, decision 0072). The scri
    - Create one R2 API token per bucket, with **Object Read & Write** on that bucket only. Note each token's access key ID and secret, and the account's S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`).
 3. **The backup key.** On a computer you trust, run `age-keygen -o rivr-backup-key.txt`.
    - Keep that file offline in two places, for example a password manager and a printed copy in the safe. Losing it makes every backup unreadable.
+   - A working copy stays on the computer that runs the monthly drill, readable by its user alone (the owner, 29 Nov).
    - The line `# public key: age1...` is the recipient for step 6. The private key never goes into GitHub.
 4. **Keep the KYC reference key.** In each project's Vault (Project Settings → Vault), copy the secret `kyc_reference_key` into the same offline places as the backup key.
    - Aadhaar references are stored as HMACs under that key, and it is never in a backup.
@@ -146,7 +147,7 @@ You need, on the computer you restore from:
 | 26 Nov 2026 | Production's first nightly, `rivr-production-20261126` (180 MB) | Scratch local stack (550) | First run FAIL: `roles.sql` sets a statement timeout on `supabase_admin`, which only a superuser may change, so a restore into any new project stopped there. `restore.sh` now leaves out settings on the `supabase_*` roles. Second run FAIL: `auth.one_time_tokens.link_token_hash` did not exist, because the CLI's Auth (v2.197.0) is older than production's (v2.199.0). The drill now takes `--auth-version`. Rerun with `--auth-version v2.199.0` PASS: every ledger transaction sums to zero; all 245 account totals match the CSV; row counts match for 86 tables; all 26 cron jobs back; the scratch stack removed (151 s) |
 | 26 Nov 2026 | Staging's first nightly, `rivr-staging-20261126` (7.8 MB) | Scratch local stack (550) | With `--auth-version v2.199.0` PASS: every ledger transaction sums to zero; all 105 account totals match the CSV; row counts match for 86 tables; all 26 cron jobs back; the scratch stack removed (83 s) |
 
-**On staging and production (hardening week, by the owner).** The drill needs the backup key's private half, which lives offline with the owner (setup step 3), so no workflow can run it, and none should. The `nightly-backup` workflow makes the backups it restores.
+**On staging and production (hardening week, by the owner).** The drill needs the backup key's private half, which lives offline with the owner and as a working copy on the drill computer (setup step 3), so no workflow can run it, and none should. The `nightly-backup` workflow makes the backups it restores.
 1. Check that Actions → nightly-backup has a run for the target in the last day whose "Upload to the backup bucket" step ran. A target without its settings skips, and its run is green too.
 2. On a computer with Docker, `age`, `psql` 17, the AWS CLI and a checkout of `main` (`pnpm i`), give the shell that target's bucket token. Type the secret at the prompt, so it stays out of the shell's history. Then run:
    ```
