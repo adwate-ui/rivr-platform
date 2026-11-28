@@ -101,9 +101,9 @@ select results_eq(
      from public.seat_session s, night n where s.id = (select id from sess where who = '212') $$,
   $$ values (true) $$, 'one that moved last night ends at that night''s end too');
 select results_eq(
-  $$ select case when n.late then s.ended_at = s.seated_here_at else s.ended_at is null end
+  $$ select case when n.late then s.ended_at = n.began + interval '2 hours' else s.ended_at is null end
      from public.seat_session s, night n where s.id = (select id from sess where who = '214') $$,
-  $$ values (true) $$, 'one from last night that moved this morning ends when it moved, not left open all day');
+  $$ values (true) $$, 'one from last night moved into a seat at 07:00 ends at 08:00, as a seat taken then does (decision 0716), not left open all day');
 select results_eq(
   $$ select s.ended_at is null, v.closed_at is null from public.seat_session s join public.visit v on v.id = s.visit_id
      where s.id = (select id from sess where who = '213') $$,

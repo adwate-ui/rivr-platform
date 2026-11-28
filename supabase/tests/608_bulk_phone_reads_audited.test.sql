@@ -26,10 +26,10 @@ create temp table read_rows on commit drop as
   select count(*)::integer as n from public.members_page('00000000-0000-4000-8000-000000000001', '{"page": 1, "page_size": 1000}');
 reset role;
 select results_eq(
-  $$ select a.actor_user_id::text, a.entity, (a.after ->> 'rows')::integer = (select n from read_rows), a.after ->> 'page_size',
-            a.after::text ~ '[0-9]{10}' from public.audit_log a where a.action = 'export.member_phones' $$,
-  $$ values ('00000000-0000-4000-8000-000000000101'::text, 'member'::text, true, '1000'::text, false) $$,
-  'a super admin''s bulk read of mobiles is recorded: who, how many rows, the page size, and no number');
+  $$ select a.actor_user_id::text, a.entity, a.entity_id = format('Members (%s)', (select n from read_rows)), (a.after ->> 'rows')::integer = (select n from read_rows),
+            a.after ->> 'page_size', a.after::text ~ '[0-9]{10}' from public.audit_log a where a.action = 'export.member_phones' $$,
+  $$ values ('00000000-0000-4000-8000-000000000101'::text, 'table'::text, true, true, '1000'::text, false) $$,
+  'a super admin''s bulk read of mobiles is recorded as an export''s line, "Members (n)": who, how many rows, the page size, and no number');
 
 -- A page of the list, as the screen reads it, is not.
 select pg_temp.as_person('00000000-0000-4000-8000-000000000101');
@@ -46,6 +46,21 @@ select pg_temp.as_person((select id from floor_person));
 select ok((select count(*) > 0 from public.members_page('00000000-0000-4000-8000-000000000001', '{"page": 1, "page_size": 1000}')), 'the floor reads 1,000');
 reset role;
 select is(pg_temp.reads(), 2, 'with no mobiles, so nothing is recorded');
+
+-- members_of_tier, which no app calls, reads up to 5,000 with full mobiles for a super admin: recorded too; an admin's
+-- carries no mobile, so not.
+select pg_temp.as_person('00000000-0000-4000-8000-000000000101');
+create temp table tier_rows on commit drop as
+  select count(*)::integer as n, count(phone)::integer as phones from public.members_of_tier('00000000-0000-4000-8000-000000000001', null);
+reset role;
+select results_eq(
+  $$ select a.entity_id = format('Members (%s)', (select n from tier_rows)), a.after ->> 'read', (select phones > 0 from tier_rows)
+     from public.audit_log a where a.action = 'export.member_phones' and a.after ->> 'read' = 'members_of_tier' $$,
+  $$ values (true, 'members_of_tier'::text, true) $$, 'a super admin''s read of members_of_tier, mobiles and all, is recorded');
+select pg_temp.as_person('00000000-0000-4000-8000-000000000103');
+select ok((select count(*) > 0 and count(phone) = 0 from public.members_of_tier('00000000-0000-4000-8000-000000000001', null)), 'an admin reads it with no mobile');
+reset role;
+select is(pg_temp.reads(), 3, 'and leaves no row');
 
 select * from finish();
 rollback;

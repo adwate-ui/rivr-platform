@@ -83,6 +83,19 @@ select is_empty(
        and e.payload ->> 'member_id' = '00000000-0000-4000-8000-000000000216' $$,
   'the seat it ends on the Leaving list sends no seat-released notice, which would come a day late');
 
+-- Mihir sat down last night and was moved at 09:00 this morning: once 08:00 has passed the sweep ends him when he moved.
+select pg_temp.table_of_mine('Table 34', 34, (select began - interval '5 hours' from night));
+insert into public.visit (id, venue_id, member_id, opened_at)
+select '00000000-0000-4000-8000-0000000f6073', '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000213', began - interval '5 hours' from night;
+insert into public.seat_session (venue_id, member_id, visit_id, table_id, seat, started_at, seated_here_at)
+select '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000213', '00000000-0000-4000-8000-0000000f6073', pg_temp.table_id('Table 34'), 5,
+       began - interval '5 hours', least(began + interval '3 hours', now()) from night;
+select lives_ok($$ select private.close_stale_visits() $$, 'the sweep runs again');
+select results_eq(
+  $$ select case when now() > n.began + interval '2 hours' then s.ended_at = s.seated_here_at else s.ended_at is null end
+     from public.seat_session s, night n where s.visit_id = '00000000-0000-4000-8000-0000000f6073' $$,
+  $$ values (true) $$, 'a seat from last night moved into after 08:00 ends when it moved');
+
 -- The floor lets go of a seat on the Leaving list now: the member is told, as before. Neel sits at Table 33 tonight.
 select pg_temp.table_of_mine('Table 33', 33, now());
 select pg_temp.seated('217', '6072', 'Table 33', 2, now(), true);

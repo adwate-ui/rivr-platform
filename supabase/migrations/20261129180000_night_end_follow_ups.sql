@@ -61,10 +61,10 @@ begin
       select * into v_seat from public.seat_session s where s.id = v_candidate and s.ended_at is null for update;
       if v_seat.id is null then continue; end if;
       perform private.assert_writable(v_seat.venue_id, null, v_seat.member_id);
-      -- At the end of the night it last sat down in (08:00 for one taken in the two hours after 06:00); when it moved, if it
-      -- moved after tonight began.
+      -- At the end of the night it last sat down in (08:00 for one taken, or moved into, in the two hours after 06:00); when it
+      -- moved, if it moved later this morning.
       update public.seat_session
-      set ended_at = least(now(), case when v_seat.seated_here_at < private.tonight_began(now())
+      set ended_at = least(now(), case when v_seat.seated_here_at < private.tonight_began(now()) + interval '2 hours'
                                        then private.night_end_of(v_seat.seated_here_at) else v_seat.seated_here_at end),
           end_reason = 'left', away_since = null
       where id = v_seat.id;
