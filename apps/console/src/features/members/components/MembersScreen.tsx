@@ -53,7 +53,8 @@ export function MembersScreen(props: MembersScreenProps) {
     addVisits: permissions.includes('visits.add'),
   };
   // Floor and up open a member's History of changes by staff, as the Door's History (#1073).
-  return <Members title={title} venueId={venueId} can={can} seesHistory={permissions.includes('members.phone')} usesFiles={staff.venue.role === 'super_admin'} {...props}
+  return <Members title={title} venueId={venueId} can={can} seesHistory={permissions.includes('members.phone')} exportsPhone={permissions.includes('members.export_phone')}
+    usesFiles={staff.venue.role === 'super_admin'} {...props}
     editVisit={staff.venue.role === 'super_admin' ? props.editVisit : undefined} />;
 }
 
@@ -62,11 +63,13 @@ interface MembersProps extends MembersScreenProps {
   venueId: string;
   can: RecordAccess;
   seesHistory: boolean;
+  /** An export carries full mobiles: super admins and admins (members.export_phone; decision 0715). */
+  exportsPhone: boolean;
   /** Bonus from a file: super admins alone (the owner, 22 Nov). */
   usesFiles: boolean;
 }
 
-function Members({ title, venueId, can, seesHistory, usesFiles, memberId, part, onNavigate, editVisit }: MembersProps) {
+function Members({ title, venueId, can, seesHistory, exportsPhone, usesFiles, memberId, part, onNavigate, editVisit }: MembersProps) {
   const tonight = useTonight(venueId);
   // The table's Export sits beside the title, as the prototype has it.
   const [exportIn, setExportIn] = useState<HTMLElement | null>(null);
@@ -77,7 +80,7 @@ function Members({ title, venueId, can, seesHistory, usesFiles, memberId, part, 
       {can.erase ? <ErasureRequests venueId={venueId} onOpen={(id) => onNavigate(recordHref(id))} /> : null}
       {/* The list stays in place as a record opens, so the search typed stays (C-02). */}
       <SplitView layout="docked" recordKey={memberId} backLabel={t('console.members.back')} onBack={() => onNavigate('/members')} onClose={() => onNavigate('/members')}
-        list={<MemberList venueId={venueId} tonight={tonight} onOpen={(id) => onNavigate(recordHref(id))} exportIn={exportIn} seesPhone={can.viewsAll} exportsPhone={can.changePhone}
+        list={<MemberList venueId={venueId} tonight={tonight} onOpen={(id) => onNavigate(recordHref(id))} exportIn={exportIn} seesPhone={can.viewsAll} exportsPhone={exportsPhone}
           seesIdentity={can.seesIdentity} isDocked={memberId !== undefined} seesHistory={seesHistory} />}
         detail={memberId === undefined ? null : (
           <MemberRecordPanel key={memberId} venueId={venueId} memberId={memberId} can={can} part={part}

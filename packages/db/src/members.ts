@@ -20,9 +20,9 @@ export interface MemberRow {
 }
 
 /**
- * A member on the Members list (owner, 8 Nov): as a search finds them, but the full number only for super admins
- * (members.change_phone; null for other staff), its last four digits for everyone, and their KYC, time played, city and
- * member-since day.
+ * A member on the Members list (owner, 8 Nov): as a search finds them, but the full number only for staff who read mobiles
+ * (members.phone) a page at a time, and in an export for super admins and admins (members.export_phone; null otherwise),
+ * its last four digits for everyone, and their KYC, time played, city and member-since day.
  */
 export interface MemberListRow extends MemberRow {
   readonly phoneLast4: string | null;

@@ -23,6 +23,7 @@ export const PERMISSIONS = [
   'members.erase', // erase one member's personal data on request, super_admin only (decision 0207)
   'members.change_phone', // change a member's phone number, their login, super_admin only (decision 0248)
   'members.phone', // see members' mobile numbers on the Door and Members and open their History: floor and up (decision 0690) and cashiers (decision 0709)
+  'members.export_phone', // members' full mobiles in a Members export: super admins and admins (decision 0715); the floor and cashiers view them only
   'members.referrer', // set the member who referred a member, paid as a code typed at sign-up: floor and up (the owner, 25 Nov)
   'visits.add', // add a past visit to a member's record: floor and up, a super admin's at once, anyone else's once a super admin approves it (the owner, 25 Nov)
   'kyc.review',
@@ -66,7 +67,8 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const ROLE_PERMISSIONS: Readonly<Record<StaffRole, readonly Permission[]>> = {
   super_admin: PERMISSIONS,
   admin: [
-    'settings.manage', 'staff.manage', 'devices.manage', 'tvs.manage', 'members.read', 'members.manage', 'members.phone', 'members.referrer', 'visits.add',
+    'settings.manage', 'staff.manage', 'devices.manage', 'tvs.manage', 'members.read', 'members.manage', 'members.phone', 'members.export_phone',
+    'members.referrer', 'visits.add',
     'kyc.review', 'kyc.in_person', 'tiers.manage', 'floor.manage', 'waitlist.manage', 'call_time.override', 'cage.second_approve',
     'ledger.read', 'tournaments.manage', 'promotions.manage',
     'host_queue.manage', 'fnb.manage', 'fnb.serve', 'reports.read', 'exports.table', 'sops.manage', 'aml.review', 'feedback.manage',

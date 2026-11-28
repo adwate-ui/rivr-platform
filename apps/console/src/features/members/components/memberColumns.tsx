@@ -102,7 +102,7 @@ function moreColumns(choices: MemberChoices | undefined): readonly DataTableColu
 /** How the list is drawn: whether the viewer sees full numbers, and what the server counted for each column's menu. */
 export interface MemberColumnsFor {
   readonly seesPhone: boolean;
-  /** Whether an export carries the mobiles: super admins alone, as before the floor saw them (the owner, 22 Nov: view only). */
+  /** Whether an export carries the mobiles: super admins and admins (decision 0715); the floor and cashiers view them only (the owner, 22 Nov). */
   readonly exportsPhone: boolean;
   /** Each choice column's values with the server's counts (redesign correction 4); undefined until they are read. */
   readonly choices: MemberChoices | undefined;

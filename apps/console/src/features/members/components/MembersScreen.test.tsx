@@ -1,6 +1,6 @@
 import { waitFor, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GRANT, paged, renderAs } from './membersTestKit.tsx';
+import { GRANT, paged, renderAs, renderExportingAs } from './membersTestKit.tsx';
 
 afterEach(() => {
   cleanup();
@@ -134,5 +134,32 @@ describe('Members (console v3)', () => {
     onNavigate.mockClear();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(onNavigate).toHaveBeenCalledWith('/members');
+  });
+});
+
+// Who exports the mobiles (decision 0715): super admins and admins; the floor views them only.
+describe('Members export', () => {
+  /** The first line of the CSV the role's Export saves, the file caught as the browser would be handed it. */
+  async function exportedHeader(role: string): Promise<string> {
+    const saved: Blob[] = [];
+    vi.stubGlobal('URL', Object.assign(class extends URL {}, {
+      createObjectURL: (file: Blob) => { saved.push(file); return 'blob:export'; },
+      revokeObjectURL: () => undefined,
+    }));
+    renderExportingAs(role);
+    fireEvent.click(await screen.findByRole('button', { name: 'Export Members' }, { timeout: 5000 }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Export CSV' }));
+    await waitFor(() => expect(saved).toHaveLength(1));
+    return (await saved[0]?.text() ?? '').split('\r\n')[0] ?? '';
+  }
+
+  it('carries the mobiles for an admin, as for a super admin (the owner, 29 Nov)', async () => {
+    expect(await exportedHeader('admin')).toContain('"Mobile"');
+    cleanup();
+    expect(await exportedHeader('super_admin')).toContain('"Mobile"');
+  });
+
+  it('carries none for the floor, who see them in the list only', async () => {
+    expect(await exportedHeader('floor')).not.toContain('"Mobile"');
   });
 });

@@ -33,7 +33,8 @@ function viewJson(view: MembersView, page: number, pageSize: number): Json {
 /**
  * One page of the Members list (redesign RD-29), sorted, searched and filtered on the server (`members_page`), for staff
  * who read members; `view` is null until the table has handed its view over. The page before stays on screen while the
- * next loads. The full mobile comes only to staff who change one; identity documents only to super admins.
+ * next loads. The full mobile comes to staff who read mobiles (members.phone) a page at a time, and in an export only to
+ * super admins and admins (members.export_phone); identity documents only to super admins.
  */
 export function useMembersPage(venueId: string, view: MembersView | null) {
   const { client, userId } = useRivrData();

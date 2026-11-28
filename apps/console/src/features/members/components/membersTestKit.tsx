@@ -1,4 +1,5 @@
 import { createRivrClient, RivrDataProvider, SESSION_STORAGE_KEY, StaffVenueProvider } from '@rivr/db';
+import { DataTableExportProvider } from '@rivr/ui';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { render } from '@testing-library/react';
@@ -7,8 +8,14 @@ import { MembersScreen } from './MembersScreen.tsx';
 
 // What the Members screen's tests share: a fake API with two members, and the screen drawn for a staff member's role.
 
+// What a row says of sign-up and the identity check when nobody answered, as the server gives it: nulls, and no lists.
+const NO_DETAILS = {
+  known_as: null, own_referral_code: null, occupation: null, play_times: [], games_played: [], referral_code: null, creator_code: null, utm_source: null,
+  utm_medium: null, utm_campaign: null, utm_content: null, utm_term: null, first_seen_at: null, kyc_method: null, kyc_verified_at: null, date_of_birth: null,
+  pan: null, masked_aadhaar: null, aadhaar_name: null, address: null,
+};
 export const SAKSHI = {
-  total: 2, member_id: 'm1', member_number: 66, full_name: 'Sakshi Tandon', phone: '+919000000266', phone_last4: '0266', tier_name: 'Black card', visits: 1,
+  ...NO_DETAILS, total: 2, member_id: 'm1', member_number: 66, full_name: 'Sakshi Tandon', phone: '+919000000266', phone_last4: '0266', tier_name: 'Black card', visits: 1,
   last_visit_at: '2026-11-03T12:00:00Z', kyc_status: 'verified', minutes_played: 135, city: 'Gurugram', member_since: '2026-10-20T10:00:00Z', bonus_paise: 150_000,
 };
 // As an admin reads him: no full number, only its last four digits.
@@ -90,6 +97,23 @@ export const paged = (total: number, row: (n: number) => unknown) => (limit: num
 
 /** A staff member in `role` on Members, with the member `memberId`'s record open when given; gives where it navigated and every view asked of the server. */
 export function renderAs(role: string, memberId?: string, part?: string, overrides: Overrides = {}) {
+  return drawMembers({ role, memberId, part, overrides, exports: false });
+}
+
+/** As renderAs, the list alone, with the screen's Export offered as the console's frame offers it, each export let through. */
+export function renderExportingAs(role: string) {
+  return drawMembers({ role, memberId: undefined, part: undefined, overrides: {}, exports: true });
+}
+
+interface Drawn {
+  readonly role: string;
+  readonly memberId: string | undefined;
+  readonly part: string | undefined;
+  readonly overrides: Overrides;
+  readonly exports: boolean;
+}
+
+function drawMembers({ role, memberId, part, overrides, exports }: Drawn) {
   const asked: AskedView[] = [];
   localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
     access_token: 'test', refresh_token: 'test', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
@@ -112,7 +136,8 @@ export function renderAs(role: string, memberId?: string, part?: string, overrid
   });
   const onNavigate = vi.fn();
   // The list keeps its search and tier in the address (owner, 9 Nov), so the screen sits in a router at /members.
-  const screenRoute = createRootRoute({ component: () => <StaffVenueProvider><MembersScreen memberId={memberId} part={part} onNavigate={onNavigate} /></StaffVenueProvider> });
+  const members = <StaffVenueProvider><MembersScreen memberId={memberId} part={part} onNavigate={onNavigate} /></StaffVenueProvider>;
+  const screenRoute = createRootRoute({ component: () => (exports ? <DataTableExportProvider exporter={async () => true}>{members}</DataTableExportProvider> : members) });
   const router = createRouter({ routeTree: screenRoute, history: createMemoryHistory({ initialEntries: ['/members'] }) });
   render(
     <RivrDataProvider client={createRivrClient({ url: 'http://127.0.0.1:9', publishableKey: 'test' })}
