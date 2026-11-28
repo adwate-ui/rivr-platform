@@ -1,5 +1,6 @@
 -- A night left open ends the next morning (the owner, 29 Nov). The 11:10 sweep ends every seat whose session began before
--- tonight, at its own night's end, or when it last moved if that was this morning; closes its visit; and closes each table
+-- tonight, at its own night's end (08:00 for a seat taken or moved into between 06:00 and 08:00), or when it moved if that was
+-- later this morning; closes its visit; and closes each table
 -- left open from an earlier night with nobody at it, at its last seat's end or move away. A seat, visit or table from
 -- tonight is left alone, a called place keeps its table, and a stop in force holds the lot. Last night's seats keep the two
 -- hours' grace after 06:00, so what the sweep does with them depends on the hour the test runs: `late` says which. 216

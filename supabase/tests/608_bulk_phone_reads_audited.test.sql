@@ -16,8 +16,10 @@ where s.id = (select h.id from public.staff h where h.venue_id = '00000000-0000-
 create temp table floor_person on commit drop as
   select s.user_id::text as id from public.staff s
   where s.venue_id = '00000000-0000-4000-8000-000000000001' and s.role = 'floor' and s.user_id is not null limit 1;
+-- Only the rows this test writes: a local database may already hold some.
+create temp table baseline on commit drop as select coalesce(max(id), 0) as id from public.audit_log;
 create function pg_temp.reads() returns integer language sql as $$
-  select count(*)::integer from public.audit_log where action = 'export.member_phones';
+  select count(*)::integer from public.audit_log where action = 'export.member_phones' and id > (select id from baseline);
 $$;
 
 -- A super admin's export, a page of 1,000.
@@ -27,7 +29,8 @@ create temp table read_rows on commit drop as
 reset role;
 select results_eq(
   $$ select a.actor_user_id::text, a.entity, a.entity_id = format('Members (%s)', (select n from read_rows)), (a.after ->> 'rows')::integer = (select n from read_rows),
-            a.after ->> 'page_size', a.after::text ~ '[0-9]{10}' from public.audit_log a where a.action = 'export.member_phones' $$,
+            a.after ->> 'page_size', a.after::text ~ '[0-9]{10}' from public.audit_log a
+     where a.action = 'export.member_phones' and a.id > (select id from baseline) $$,
   $$ values ('00000000-0000-4000-8000-000000000101'::text, 'table'::text, true, true, '1000'::text, false) $$,
   'a super admin''s bulk read of mobiles is recorded as an export''s line, "Members (n)": who, how many rows, the page size, and no number');
 
@@ -55,7 +58,7 @@ create temp table tier_rows on commit drop as
 reset role;
 select results_eq(
   $$ select a.entity_id = format('Members (%s)', (select n from tier_rows)), a.after ->> 'read', (select phones > 0 from tier_rows)
-     from public.audit_log a where a.action = 'export.member_phones' and a.after ->> 'read' = 'members_of_tier' $$,
+     from public.audit_log a where a.action = 'export.member_phones' and a.after ->> 'read' = 'members_of_tier' and a.id > (select id from baseline) $$,
   $$ values (true, 'members_of_tier'::text, true) $$, 'a super admin''s read of members_of_tier, mobiles and all, is recorded');
 select pg_temp.as_person('00000000-0000-4000-8000-000000000103');
 select ok((select count(*) > 0 and count(phone) = 0 from public.members_of_tier('00000000-0000-4000-8000-000000000001', null)), 'an admin reads it with no mobile');
