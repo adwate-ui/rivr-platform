@@ -35,7 +35,7 @@ returns void language sql as $$
 $$;
 
 -- The morning sweep (#1095). Kunal played on past 06:00 last night and nobody checked him out; Neel was left seated from
--- last night, so the sweep ends his seat first (the owner, 29 Nov); Mihir checked in as tonight began.
+-- last night, so after 08:00 the sweep ends his seat first (the owner, 29 Nov); Mihir checked in as tonight began.
 select pg_temp.came('216', '2411', interval '8 hours', 7, interval '7 hours', (select least(began + interval '30 minutes', now()) from night));
 select pg_temp.came('217', '2412', interval '5 hours', 8, interval '4 hours', null);
 insert into public.visit (id, venue_id, member_id, opened_at)
@@ -44,8 +44,9 @@ select lives_ok($$ select private.close_stale_visits() $$, 'the morning sweep ru
 select results_eq($$ select close_reason, closed_at = (select least(began + interval '30 minutes', now()) from night) from public.visit
                      where id = '00000000-0000-4000-8000-0000000d2411' $$,
   $$ values ('end_of_day'::text, true) $$, 'a visit from last night with nothing open ends at its last seat''s end, though that was after 06:00');
-select is((select close_reason from public.visit where id = '00000000-0000-4000-8000-0000000d2412'), 'end_of_day',
-  'one whose seat was left open from last night ends with the seat (the owner, 29 Nov)');
+select is((select close_reason from public.visit where id = '00000000-0000-4000-8000-0000000d2412'),
+  (select case when now() > began + interval '2 hours' then 'end_of_day' end from night),
+  'one whose seat was left open from last night ends with the seat (the owner, 29 Nov), once 08:00 has passed');
 select is((select closed_at from public.visit where id = '00000000-0000-4000-8000-0000000d2413'), null, 'tonight''s visit stays open');
 
 -- A seat forgotten overnight (#1096). The floor lets Yash go; Ishaan leaves from the app. After 08:00 each seat ends at

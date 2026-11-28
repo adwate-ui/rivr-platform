@@ -20,7 +20,7 @@ interface ListProps {
   readonly exportIn: HTMLElement | null;
   /** The floor and up (members.phone) see each full mobile number (the owner, 22 Nov); other staff only search by its last four digits. */
   readonly seesPhone: boolean;
-  /** Super admins export the mobiles; the floor and admins only view them (the owner, 22 Nov). */
+  /** Super admins and admins export the mobiles (members.export_phone; decision 0715); the floor and cashiers only view them. */
   readonly exportsPhone: boolean;
   /** Super admins export members' identity documents (the owner, 9 Nov). */
   readonly seesIdentity: boolean;
